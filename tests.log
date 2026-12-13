@@ -1,0 +1,16 @@
+test_backup (test_agent.Tests.test_backup) ... ok
+test_booking (test_agent.Tests.test_booking) ... ok
+test_form (test_agent.Tests.test_form) ... ok
+test_injections (test_agent.Tests.test_injections) ... ok
+test_invalid (test_agent.Tests.test_invalid) ... ok
+test_minor (test_agent.Tests.test_minor) ... ok
+test_mixed_minor (test_agent.Tests.test_mixed_minor) ... ok
+test_policy (test_agent.Tests.test_policy) ... ok
+test_redaction (test_agent.Tests.test_redaction) ... ok
+test_untrusted_style (test_agent.Tests.test_untrusted_style) ... ok
+test_vault (test_agent.Tests.test_vault) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.008s
+
+OK

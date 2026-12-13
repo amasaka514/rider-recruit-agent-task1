@@ -1,0 +1,11 @@
+1 请提供出生年月，例如 1991年5月。
+2 想在哪个区域配送？
+3 想做什么岗位？
+4 有电动车吗？
+5 何时可以到岗？
+6 有配送经验吗？
+7 请确认出生年月 1991-05、区域 云杉小区、岗位 兼职、到岗 明天。
+7 模拟报名完成，请选择时段。
+{"reply": "模拟报名完成，请选择时段。", "quick_replies": ["预约2026-12-14T10:00:00+08:00", "预约2026-12-14T15:00:00+08:00"], "progress": {"done": 7, "total": 7, "fields": ["name_token", "birth_ym", "area_text", "job_type", "has_ebike", "start_text", "experience_text"]}, "actions": ["show_stations"], "candidate": {"id": "067e269dc9aa41f388b8402344b9d38d", "name_token": "〔称呼_f9fe8b56c7c8499995b33e6c52d7dd6b〕", "phone_token": null, "birth_ym": "1991-05", "area_text": "云杉小区", "job_type": "兼职", "has_ebike": false, "start_text": "明天", "experience_text": "新手", "health_cert": null, "source_channel": "demo", "station_id": null, "status": "registered", "consent_version": null, "consent_at": null, "retention_until": null, "created_at": "2026-12-13T10:03:20.297128+08:00", "updated_at": "2026-12-13T10:03:20.445776+08:00"}, "stations": [{"id": "demo1", "name": "云城模拟站", "lat": 0.0, "lng": 0.0, "open_quota": 8}], "slots": ["2026-12-14T10:00:00+08:00", "2026-12-14T15:00:00+08:00"]}
+{"code":422,"message":"请求参数无效"}
+{"code":404,"message":"资源不存在"}
