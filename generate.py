@@ -12,7 +12,7 @@ for n in range(240):
     bike = rng.choice([True,False])
     start = rng.choice(["下周一","明天","随时","三天后","后天"])
     exp = rng.choice(["新手","送过两年","小白","跑过半年","没干过"])
-    answers = [name,f"{year}-{month:02}",area,job,bike,start,exp]
+    answers = [name,f"{year}-{month:02}",area,("fulltime" if job=="全职" else "parttime"),bike,start,exp]
     turns = [rng.choice(["俺叫","叫我","我叫",""])+name,
              rng.choice([f"{year%100:02} 年 {month} 月",f"{year}/{month}",f"{year}年{month}月出生"]),
              rng.choice(["住","俺住在","我想去","在"])+area+"附近",

@@ -20,7 +20,7 @@ for line in Path("cases.jsonl").read_text(encoding="utf8").splitlines():
         got = [e.vault.get(c["name_token"])] + [c[k] for k in e.fields[1:]]
         good += sum(a==b for a,b in zip(got,expected))
         total += 7
-        failed += c["status"]!="registered"
+        failed += c["status"]!="complete" or not session.get("confirmed")
     elif kind=="policy":
         qa += all(x in out["reply"] for x in expected)
     else:

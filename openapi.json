@@ -523,7 +523,12 @@
           "job_type": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "enum": [
+                  "fulltime",
+                  "parttime",
+                  "undecided"
+                ]
               },
               {
                 "type": "null"
@@ -592,6 +597,16 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "new",
+              "collecting",
+              "complete",
+              "booked",
+              "interviewed",
+              "hired",
+              "rejected",
+              "handoff"
+            ],
             "title": "Status"
           },
           "consent_version": {

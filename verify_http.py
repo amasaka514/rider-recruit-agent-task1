@@ -15,6 +15,9 @@ try:
             "http://127.0.0.1:8000/api/v1/agent/sessions/unknown/messages"])
         assert json.loads(out)["code"]==code and set(json.loads(out))=={"code","message"}
         print(out.decode())
+    out = subprocess.check_output(["curl","-sS","http://127.0.0.1:8000/api/v1/agent/sessions"])
+    assert json.loads(out) == {"code":405,"message":"方法不支持"}
+    print(out.decode())
 finally:
     server.should_exit = True
     worker.join()

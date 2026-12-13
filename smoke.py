@@ -14,5 +14,5 @@ for text in ["叫我小甲","91 年 5 月","住云杉小区附近","兼职","没
     out = post("/"+sid+"/messages",{"text":text})
     print(out["progress"]["done"],out["reply"])
 print(json.dumps(out,ensure_ascii=False))
-assert out["progress"]["done"]==7 and out["candidate"]["status"]=="registered"
+assert out["progress"]["done"]==7 and out["candidate"]["status"]=="complete" and out["candidate"]["job_type"]=="parttime"
 assert out["candidate"]["birth_ym"]=="1991-05" and out["actions"]==["show_stations"]

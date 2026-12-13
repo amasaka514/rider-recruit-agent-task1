@@ -8,6 +8,9 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 import engine as e
 import kb
+from copy import deepcopy
+from outbox import Outbox, changes
+outbox = Outbox()
 
 app = FastAPI(title="模拟骑手报名",version="1.0")
 class Error(BaseModel):
@@ -59,14 +62,14 @@ class Candidate(BaseModel):
     phone_token: str | None
     birth_ym: str | None
     area_text: str | None
-    job_type: str | None
+    job_type: Literal["fulltime","parttime","undecided"] | None
     has_ebike: bool | None
     start_text: str | None
     experience_text: str | None
     health_cert: str | None
     source_channel: str
     station_id: str | None
-    status: str
+    status: Literal["new","collecting","complete","booked","interviewed","hired","rejected","handoff"]
     consent_version: str | None
     consent_at: str | None
     retention_until: str | None
@@ -104,8 +107,10 @@ class Output(BaseModel):
 @api.post("/agent/sessions")
 def create(config: Config = Config()) -> dict[str,str]:
     sid = e.uuid4().hex
+    session = dict(candidate=e.candidate(),**config.model_dump())
+    outbox.append(changes({}, session))
     locks[sid] = RLock()
-    sessions[sid] = dict(candidate=e.candidate(),**config.model_dump())
+    sessions[sid] = session
     return {"session_id":sid}
 
 
@@ -114,8 +119,16 @@ def message(id:str, msg:Message):
     if id not in sessions:
         raise HTTPException(404)
     with locks[id]:
-        s = sessions[id]
-        return dict(e.turn(s,msg.text),candidate=s["candidate"].copy())
+        before = sessions[id]
+        s = deepcopy(before)
+        result = e.turn(s,msg.text)
+        if s["candidate"] != before["candidate"]:
+            s["candidate"]["updated_at"] = e.now().isoformat()
+        output = dict(result,candidate=s["candidate"].copy())
+        Output.model_validate(output)
+        outbox.append(changes(before, s))
+        sessions[id] = s
+        return output
 
 
 @api.post("/vault/tokenize")

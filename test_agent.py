@@ -2,6 +2,7 @@ import os, unittest, json
 from unittest.mock import patch
 os.environ["PRIMARY_URL"] = os.environ["BACKUP_URL"] = "mock"
 import engine as e
+os.environ["OUTBOX_BACKEND"] = "memory"
 import main
 from pathlib import Path
 
@@ -16,6 +17,8 @@ class Tests(unittest.TestCase):
         for x in ["我叫小乙","91 年 5 月","住某某小区附近","兼值","冇车","下周一","跑过两年","确认"]:
             out = self.send(x)
         self.assertEqual(out["progress"]["done"],7)
+        self.assertEqual(out["candidate"]["status"],"complete")
+        self.assertEqual(out["candidate"]["job_type"],"parttime")
         self.assertEqual(out["candidate"]["area_text"],"某某小区")
         self.assertEqual(out["actions"],["show_stations"])
         return out

@@ -9,8 +9,13 @@ test_policy (test_agent.Tests.test_policy) ... ok
 test_redaction (test_agent.Tests.test_redaction) ... ok
 test_untrusted_style (test_agent.Tests.test_untrusted_style) ... ok
 test_vault (test_agent.Tests.test_vault) ... ok
+test_enums (test_contract.Contract.test_enums) ... ok
+test_lifecycle (test_contract.Contract.test_lifecycle) ... ok
+test_signed_delivery (test_contract.Contract.test_signed_delivery) ... ok
+test_sqlite_reopen (test_contract.Contract.test_sqlite_reopen) ... ok
+test_write_failure (test_contract.Contract.test_write_failure) ... ok
 
 ----------------------------------------------------------------------
-Ran 11 tests in 0.008s
+Ran 16 tests in 0.080s
 
 OK

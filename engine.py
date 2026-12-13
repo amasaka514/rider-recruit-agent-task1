@@ -70,7 +70,7 @@ prompts = [
     ("怎么称呼您？用昵称即可。", []),
     ("请提供出生年月，例如 1991年5月。", []),
     ("想在哪个区域配送？", ["东区","西区"]),
-    ("想做什么岗位？", ["全职","兼职"]),
+    ("想做什么岗位？", ["全职","兼职","未定"]),
     ("有电动车吗？", ["有","没有"]),
     ("何时可以到岗？", ["明天","下周"]),
     ("有配送经验吗？", ["新手","有经验"]),
@@ -105,9 +105,11 @@ def extract(i,s):
             return v
     if i == 3:
         if re.search("兼职|兼值|兼職|零工|业余",s):
-            return "兼职"
+            return "parttime"
         if re.search("全职|全值|全職|全天|专职",s):
-            return "全职"
+            return "fulltime"
+        if s in ("未定","待定","还没想好","都可以","不确定"):
+            return "undecided"
     if i == 4:
         if re.fullmatch("(?:俺|我)?(?:还)?(?:没有|没|无|木有|莫得|冇|不带)(?:自备)?(?:电动|电瓶)?车?(?:子|的|啊)?",s):
             return False
@@ -128,7 +130,7 @@ def extract(i,s):
 def candidate():
     ts = now().isoformat()
     return dict(dict.fromkeys(fields+"phone_token health_cert station_id consent_version consent_at retention_until".split()),
-                id=uuid4().hex, source_channel="demo", status="collecting", created_at=ts, updated_at=ts)
+                id=uuid4().hex, source_channel="demo", status="new", created_at=ts, updated_at=ts)
 
 
 def stations(city):
@@ -141,7 +143,6 @@ def slots():
 
 def turn(session, raw):
     c = session["candidate"]
-    c["updated_at"] = now().isoformat()
     s, tokens = sanitize(raw)
     prefix = "无需发送敏感信息，已脱敏。" if tokens else ""
     status = c["status"]
@@ -155,11 +156,11 @@ def turn(session, raw):
         return out
 
     def stop(action):
-        c["status"] = action
+        c["status"] = "rejected" if action=="end_minor" else action
         return reply("感谢关注，未满18周岁暂时无法报名。" if action=="end_minor" else "已进入模拟人工队列。",actions=[action])
 
-    if status in ("end_minor","handoff"):
-        return stop(status)
+    if status in ("rejected","handoff"):
+        return stop("end_minor" if status=="rejected" else status)
     if "人工" in s or "真人" in s:
         return stop("handoff")
     if tokens:
@@ -177,13 +178,18 @@ def turn(session, raw):
     if tokens:
         return reply("请继续填写当前项。",["转人工"])
     if status == "booked":
-        return reply("已预约。",booking=session["booking"])
-    if status == "registered" and s.startswith("预约"):
+        if s == "取消预约":
+            session["booking"]["status"] = "cancelled"
+            c.update(status="complete",station_id=None)
+            session["slots"] = slots()
+            return reply("已取消预约。",["预约"+x for x in session["slots"]],booking=session["booking"])
+        return reply("已预约。",["取消预约"],booking=session["booking"])
+    if status == "complete" and session.get("confirmed") and s.startswith("预约"):
         chosen = s[2:]
         if chosen in session["slots"] and datetime.fromisoformat(chosen)>now():
             c.update(status="booked",station_id="demo1")
             b = session["booking"] = dict(id=uuid4().hex,candidate_id=c["id"],station_id="demo1",slot_start=chosen,status="confirmed")
-            return reply("模拟预约成功。",actions=["booking_confirmed"],booking=b)
+            return reply("模拟预约成功。",["取消预约"],actions=["booking_confirmed"],booking=b)
         return reply("请选择可约时段。",["预约"+x for x in session["slots"]])
     if re.search("住宿|押金|食宿|补贴|餐补|奖金|宿舍|底薪|工伤|社保|五险|工作餐|车棚|路费|年假|雨衣",s):
         return stop("handoff")
@@ -192,11 +198,11 @@ def turn(session, raw):
         return reply(answer+(" "+prompts[i][0] if i<7 else ""))
     if re.search(r"[?吗呢么啥咋]|如何|是否|能否|政策|提供|补贴|住宿|咨询|多少|可以不",s):
         return stop("handoff")
-    if status == "registered":
+    if status == "complete" and session.get("confirmed"):
         return reply("已报名。",["预约"+x for x in session["slots"]],stations=stations(session["city"]))
     if i == 7:
         if s in ("确认","对","是","确认报名"):
-            c["status"] = "registered"
+            session["confirmed"] = True
             session["slots"] = slots()
             return reply("模拟报名完成，请选择时段。",["预约"+x for x in session["slots"]],
                          ["show_stations"],stations=stations(session["city"]),slots=session["slots"])
@@ -207,6 +213,7 @@ def turn(session, raw):
             c["status"] = "collecting"
             return reply(*prompts[0])
         return reply("请确认或重新填写。",["确认","重新填写"])
+    c["status"] = "collecting"
     value = extract(i,s)
     prefix += model(fields[i], [value] if i==0 and value else [])
     if value is None:
@@ -215,6 +222,7 @@ def turn(session, raw):
     i += 1
     if i < 7:
         return reply(*prompts[i])
-    c["status"] = "confirming"
-    return reply("请确认出生年月 {birth_ym}、区域 {area_text}、岗位 {job_type}、到岗 {start_text}。".format(**c),
+    c["status"] = "complete"
+    label = {"fulltime":"全职","parttime":"兼职","undecided":"未定"}[c["job_type"]]
+    return reply("请确认出生年月 {birth_ym}、区域 {area_text}、岗位 {label}、到岗 {start_text}。".format(label=label,**c),
                  ["确认","重新填写"])
