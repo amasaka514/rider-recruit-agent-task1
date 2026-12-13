@@ -24,13 +24,13 @@ curl -sS http://127.0.0.1:8000/api/v1/qa/daily
 ## Compose
 
 ```sh
-docker compose up --build
+docker compose up -d --build
 docker compose exec api python -m unittest -v
 docker compose exec api python evaluate.py
-docker compose down
+docker compose down -v
 ```
 
-启动后同样在宿主机运行 smoke.py。查看日检 backend 应为 pgvector。无 Docker 环境未实测此路径。数据库仅供演示，启动时重建专用 demo_policy 表中的数据，请勿连接生产库。单独连接需安装 psql 并设置 PGHOST、PGUSER、PGPASSWORD、PGDATABASE。连接失败退回 memory。Compose 内执行评测会重新导入同一份演示数据。
+启动后先在宿主机执行 curl -fsS http://127.0.0.1:8000/api/v1/qa/daily，待 backend 为 pgvector 后运行 python smoke.py，再执行容器测试。WSL2 Alpine 实测命令和结果见[验证记录](验证记录.md)。down -v 会删除演示数据卷。数据库仅供演示，启动时重建专用 demo_policy 表中的数据，请勿连接生产库。单独连接需安装 psql 并设置 PGHOST、PGUSER、PGPASSWORD、PGDATABASE。连接失败退回 memory。Compose 内执行评测会重新导入同一份演示数据。
 
 ## 验收记录
 
@@ -65,4 +65,4 @@ docker compose down
 - OUTBOX_BACKEND 默认为 memory（进程内 SQLite），可设 sqlite（OUTBOX_PATH 默认当前目录 events.sqlite3）或 postgres（通过 psql 使用上文 PG 变量，Compose 默认）。显式选 postgres 时连接失败会报错，避免静默丢失事件。事件批次写入成功后才替换内存会话，进程崩溃时无法保证两者原子一致。
 - 如需投递，先让 API 使用 sqlite 或 postgres，再在相同目录和存储配置下为发送进程设置 WEBHOOK_URL、WEBHOOK_SECRET，运行 python webhook.py。只允许 HTTPS 或回环 HTTP。默认不联外。Compose 中可通过 docker compose exec -e WEBHOOK_URL -e WEBHOOK_SECRET api python webhook.py 传入已设置的环境变量。
 - 单消费者每次按序投递最多 100 条。X-Event-Id 用于接收端去重。X-Signature 约定为 sha256= 加原始请求体字节的 HMAC-SHA256 小写十六进制摘要。接收端以 webhook.verify(raw_bytes, signature) 验证。仅 2xx 标记成功，失败保留并停止，重跑命令重试。未配置定时任务。回环测试使用虚构密钥，覆盖 503 后重试、204 确认及篡改拒绝。
-- 真实 PostgreSQL、pgvector、Docker 和外部收件端均未联调。Redis 未接入。仓库无另附契约原文，签名头、载荷、错误码类型等未指定细节为演示约定。
+- Docker Compose 下已验证 PostgreSQL 和 pgvector。真实模型和外部收件端未联调。Redis 未接入。仓库无另附契约原文，签名头、载荷、错误码类型等未指定细节为演示约定。
